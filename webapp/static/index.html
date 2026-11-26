@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoffeeSeg · Flowering map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6b3f'/%3E%3Cpath d='M12 4.5c-3.6 1.6-5.6 4.4-5.6 7.6S8.8 19.5 12 19.5s5.6-3.2 5.6-6.8S15.6 6.1 12 4.5zM12 4.5c-1.2 2.4-1.2 4.8 0 7.2s1.2 4.8 0 7.8' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/css/app.css?v=27">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 3c-4.5 2-7 5.5-7 9.5S8 21 12 21s7-4 7-8.5S16.5 5 12 3z"/><path d="M12 3c-1.5 3-1.5 6 0 9s1.5 6 0 9"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
+  <symbol id="i-system" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15"/><path d="M10 16.5 14.5 12 10 7.5M14.5 12H4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+</svg>
+
+<!-- ============ Sign in ============ -->
+<div id="login" class="login hidden">
+  <div class="login-brand">
+    <svg class="ico logo-lg"><use href="#i-logo"/></svg>
+    <h1>CoffeeSeg</h1>
+    <p>Crown segmentation and flowering map of coffee fields from UAV images.</p>
+    <p class="login-foot">Available on the local network only.</p>
+  </div>
+  <form id="login-form" class="login-form">
+    <h2>Sign in</h2>
+    <label class="field"><span>User name</span><input name="username" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="btn primary block">Sign in</button>
+    <p id="login-err" class="err"></p>
+    <p class="login-switch">No account? <a href="#" id="to-register">Create an account</a></p>
+  </form>
+  <form id="register-form" class="login-form hidden">
+    <h2>Create an account</h2>
+    <label class="field"><span>User name</span><input name="username" autocomplete="username" required minlength="3" maxlength="32"
+      pattern="[A-Za-z0-9._\-]{3,32}" aria-describedby="reg-user-hint"><small id="reg-user-hint" class="hint">3 to 32 characters: letters, digits, dot, dash or underscore.</small></label>
+    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"
+      aria-describedby="reg-pw-hint"><small id="reg-pw-hint" class="hint">At least 8 characters.</small></label>
+    <label class="field"><span>Repeat the password</span><input name="password2" type="password" autocomplete="new-password" required></label>
+    <button type="submit" class="btn primary block">Create account</button>
+    <p id="register-err" class="err"></p>
+    <p class="login-switch">Already have an account? <a href="#" id="to-login">Sign in</a></p>
+  </form>
+</div>
+
+<div id="app" class="shell hidden">
+  <aside class="sidenav">
+    <div class="brand"><svg class="ico"><use href="#i-logo"/></svg><div><b>CoffeeSeg</b><span>Flowering map</span></div>
+      <button id="nav-toggle" class="icon-btn nav-toggle" aria-expanded="true" aria-label="Collapse the menu" title="Collapse the menu"><svg class="ico"><use href="#i-sidebar"/></svg></button></div>
+    <nav id="nav">
+      <a data-page="map" href="#map" title="Field map"><svg class="ico"><use href="#i-map"/></svg><span>Field map</span></a>
+      <a data-page="upload" href="#upload" title="Stream and upload"><svg class="ico"><use href="#i-live"/></svg><span>Stream and upload</span></a>
+      <a data-page="compare" href="#compare" title="Comparison"><svg class="ico"><use href="#i-compare"/></svg><span>Comparison</span></a>
+      <a data-page="system" href="#system" class="admin-only" title="System"><svg class="ico"><use href="#i-system"/></svg><span>System</span></a>
+    </nav>
+    <div class="me">
+      <div class="avatar" id="avatar"></div>
+      <div class="me-txt"><b id="who"></b><span id="who-role"></span></div>
+      <button id="logout" class="icon-btn" title="Sign out" aria-label="Sign out"><svg class="ico"><use href="#i-logout"/></svg></button>
+    </div>
+  </aside>
+
+  <main class="main">
+  <!-- ============ Field map ============ -->
+  <section id="page-map" class="page">
+    <header class="page-head">
+      <div><h1>Field map</h1></div>
+      <div class="actions"><button class="btn" id="map-summary" aria-expanded="false" aria-controls="map-side"><svg class="ico sm"><use href="#i-chart"/></svg>Summary</button><button class="btn" id="map-limits"><svg class="ico sm"><use href="#i-info"/></svg>Limitations</button><span class="sep-v"></span><span class="lbl">Download</span>
+        <a class="btn" id="dl-png"><svg class="ico sm"><use href="#i-download"/></svg>PNG</a>
+        <a class="btn" id="dl-csv"><svg class="ico sm"><use href="#i-download"/></svg>CSV</a>
+        <a class="btn" id="dl-geojson"><svg class="ico sm"><use href="#i-download"/></svg>GeoJSON</a></div>
+    </header>
+    <div class="controls">
+      <label class="ctl grow"><span>Flight</span><select id="map-flight"></select></label>
+      <button class="btn danger" id="map-del" title="Deletes the images and the results of this flight">Delete flight</button>
+      <div class="ctl"><span>Layers</span>
+        <div class="chips">
+          <label class="chip-tog"><input type="checkbox" id="lay-crowns" checked><span>Crowns</span></label>
+          <label class="chip-tog"><input type="checkbox" id="lay-rel"><span>Reliability</span></label>
+          <label class="chip-tog"><input type="checkbox" id="lay-foot"><span>Image outlines</span></label>
+        </div></div>
+    </div>
+    <div class="map-wrap">
+      <div id="map" class="map map-main"></div>
+      <aside class="panel drawer hidden" id="map-side" aria-label="Summary of the flight">
+        <button class="icon-btn drawer-close" id="map-side-close" aria-label="Close the summary" title="Close"><svg class="ico"><use href="#i-close"/></svg></button>
+        <div id="map-side-body"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ Upload ============ -->
+  <section id="page-upload" class="page hidden">
+    <header class="page-head">
+      <div><h1>Stream and upload</h1></div>
+      <div class="actions"><button class="btn primary" id="st-new" aria-expanded="false" aria-controls="st-panel"><svg class="ico sm"><use href="#i-play"/></svg>Start stream</button><button class="btn" id="up-new" aria-expanded="false" aria-controls="up-panel"><svg class="ico sm"><use href="#i-upload"/></svg>Upload flight</button></div>
+    </header>
+    <div class="hidden" id="st-panel">
+      <form id="st-form" class="card up-form">
+        <div class="card-head"><h2>New stream</h2></div>
+        <div class="seg" role="radiogroup" aria-label="Stream source">
+          <label><input type="radio" name="src" value="files" checked><span>Files</span></label>
+          <label><input type="radio" name="src" value="dataset"><span>Dataset images</span></label>
+        </div>
+        <label class="drop" id="st-drop">
+          <input type="file" id="st-files" name="files" multiple accept=".jpg,.jpeg,.png,.zip,.mp4,.mov">
+          <svg class="ico lg"><use href="#i-upload"/></svg>
+          <b id="st-drop-title">Choose files or drop them here</b>
+          <span class="small muted" id="st-drop-sub"></span>
+        </label>
+        <label class="field hidden" id="st-ds"><span>Dataset images</span><select name="dataset" id="st-dataset"></select></label>
+        <label class="field"><span>Name</span><input name="name" id="st-name" maxlength="80" required autocomplete="off"
+          placeholder="e.g. Field 6, morning of 2 March"></label>
+        <div class="form-grid">
+          <label class="field"><span>Field (selects the model)</span>
+            <select name="field">
+              <option value="1">Field 1 (model of fold 1)</option><option value="2">Field 2 (model of fold 2)</option>
+              <option value="3">Field 3 (model of fold 3)</option><option value="4" selected>Field 4 (model of fold 4)</option>
+              <option value="5">Field 5 (model of fold 5)</option><option value="6">Field 6 (model of fold 6)</option>
+              <option value="new">Field outside the dataset (model of fold 6)</option>
+            </select></label>
+          <label class="field"><span>Speed</span>
+            <select name="speed"><option value="1" selected>Real time</option><option value="2">2×</option><option value="4">4×</option>
+              <option value="8">8×</option><option value="0">As fast as possible</option></select></label>
+          <label class="field"><span>Flower estimator</span>
+            <select name="estimator"><option value="hsv">Fixed HSV thresholds (default)</option><option value="otsu">Otsu per crown</option></select></label>
+        </div>
+        <button class="btn primary block" type="submit" id="st-submit">Start stream</button>
+        <div id="st-bar" class="bar hidden"><div></div></div>
+        <p id="st-msg" class="small muted"></p>
+      </form>
+    </div>
+    <section class="card live hidden" id="live">
+      <div class="card-head"><h2>Live <span id="live-title" class="muted ellipsis"></span></h2>
+        <div class="row"><span id="live-state" class="badge"></span><span id="live-clock" class="small muted"></span>
+          <button class="btn sm" id="live-stop"><svg class="ico sm fill"><use href="#i-stop"/></svg>Stop stream</button>
+          <button class="icon-btn proc-close" id="live-close" aria-label="Close" title="Close"><svg class="ico"><use href="#i-close"/></svg></button></div></div>
+      <div class="live-grid">
+        <div class="live-map map" id="live-map-wrap">
+          <canvas id="live-map" aria-label="Provisional map of the keyframes and trees"></canvas>
+          <div class="map-legend live-legend" id="live-legend"></div>
+        </div>
+        <div class="live-side">
+          <div class="proc-stage empty" id="live-stage"><img id="live-img" class="hidden" alt="latest keyframe with its crowns"></div>
+          <div class="kpis" id="live-kpis"></div>
+        </div>
+      </div>
+      <p id="live-done" class="done-line"></p>
+    </section>
+    <div class="hidden" id="up-panel">
+      <form id="up-form" class="card up-form">
+        <div class="card-head"><h2>New flight</h2></div>
+        <label class="drop" id="up-drop">
+          <input type="file" id="up-files" name="files" multiple accept=".jpg,.jpeg,.png,.zip,.mp4,.mov" required>
+          <svg class="ico lg"><use href="#i-upload"/></svg>
+          <b id="up-drop-title">Choose files or drop them here</b>
+          <span class="small muted" id="up-drop-sub"></span>
+        </label>
+        <label class="field"><span>Name</span><input name="name" id="up-name" maxlength="80" required autocomplete="off"
+          placeholder="e.g. Field 6, morning of 2 March"></label>
+        <div class="form-grid">
+          <label class="field"><span>Field (selects the model)</span>
+            <select name="field">
+              <option value="1">Field 1 (model of fold 1)</option><option value="2">Field 2 (model of fold 2)</option>
+              <option value="3">Field 3 (model of fold 3)</option><option value="4" selected>Field 4 (model of fold 4)</option>
+              <option value="5">Field 5 (model of fold 5)</option><option value="6">Field 6 (model of fold 6)</option>
+              <option value="new">Field outside the dataset (model of fold 6)</option>
+            </select></label>
+          <label class="field"><span>Flower estimator</span>
+            <select name="estimator"><option value="hsv">Fixed HSV thresholds (default)</option><option value="otsu">Otsu per crown</option></select></label>
+        </div>
+        <fieldset id="up-video" class="field-set" disabled>
+          <legend>Video frames</legend>
+          <label class="radio"><input type="radio" name="frame_mode" value="fps" checked> Fixed rate
+            <input type="number" name="fps" value="1" min="0.1" max="5" step="0.1" class="num"> frames per second</label>
+          <label class="radio"><input type="radio" name="frame_mode" value="shift"> When the view has moved by
+            <input type="number" name="shift" value="0.5" min="0.1" max="0.9" step="0.05" class="num"> of the frame</label>
+        </fieldset>
+        <button class="btn primary block" type="submit" id="up-submit">Upload and process</button>
+        <div id="up-bar" class="bar hidden"><div></div></div>
+        <p id="up-msg" class="small muted"></p>
+      </form>
+    </div>
+    <section class="card proc hidden" id="proc">
+      <div class="card-head"><h2>Processing <span id="proc-title" class="muted ellipsis"></span></h2>
+        <div class="row"><span id="up-state" class="badge"></span><button class="icon-btn proc-close" id="proc-close" aria-label="Close" title="Close"><svg class="ico"><use href="#i-close"/></svg></button></div></div>
+      <div class="proc-grid">
+        <ol id="up-steps" class="steps proc-steps"></ol>
+        <div class="proc-view">
+          <h3 class="proc-step" id="proc-step"></h3>
+          <div class="proc-stage empty" id="proc-stage"><img id="proc-img" class="hidden" alt="picture of the selected step"></div>
+          <div class="kpis kpis-4" id="proc-kpis"></div>
+          <p id="proc-cap" class="note"></p>
+        </div>
+      </div>
+      <p id="up-done" class="done-line"></p>
+    </section>
+    <div class="card">
+      <div class="card-head"><h2>Processed flights</h2><span class="small muted" id="flights-count"></span></div>
+      <div class="table-wrap"><table class="tbl" id="flights-tbl"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ Comparison ============ -->
+  <section id="page-compare" class="page hidden">
+    <header class="page-head">
+      <div><h1>Comparison <span class="tip" tabindex="0" role="note" aria-label="Same colour scale on both maps. The two plans share no coordinates, so summaries are compared, not single trees." data-tip="Same colour scale on both maps. The two plans share no coordinates, so summaries are compared, not single trees."><svg class="ico sm"><use href="#i-info"/></svg></span></h1></div>
+    </header>
+    <div class="controls">
+      <label class="ctl grow"><span><i class="tag">A</i> Flight</span><select id="cmp-a"></select></label>
+      <label class="ctl grow"><span><i class="tag">B</i> Flight</span><select id="cmp-b"></select></label>
+    </div>
+    <div class="legend-strip" id="cmp-legend"></div>
+    <div class="grid-2">
+      <div class="card flush"><div class="card-head"><h2><i class="tag">A</i><span id="cmp-title-a" class="ellipsis"></span></h2></div><div id="cmp-map-a" class="map map-half"></div></div>
+      <div class="card flush"><div class="card-head"><h2><i class="tag">B</i><span id="cmp-title-b" class="ellipsis"></span></h2></div><div id="cmp-map-b" class="map map-half"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Summary</h2></div>
+      <div class="table-wrap"><table class="tbl cmp-tbl" id="cmp-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ System ============ -->
+  <section id="page-system" class="page hidden">
+    <header class="page-head">
+      <div><h1>System</h1></div>
+    </header>
+    <div class="kpis kpi-row" id="sys-kpis"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Model in use</h2></div>
+        <div id="sys-model"></div>
+        <h3>Speed test on one 2560×1440 image</h3>
+        <div class="row">
+          <select id="b-kind"><option value="final">Final model</option><option value="yolo26n">YOLO26n-seg</option><option value="base">Base model (YOLO26s-seg)</option></select>
+          <select id="b-fold" aria-label="Fold"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+          <input id="b-runs" type="number" value="200" min="10" max="500" class="num" aria-label="Runs"> <span class="muted">runs</span>
+          <button id="b-run" class="btn primary">Run</button> <span id="b-state" class="muted"></span>
+        </div>
+        <div id="sys-bench"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Latency per step of one image</h2><span class="small muted">uploaded flights</span></div>
+        <div id="sys-lat"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Resources</h2><span class="small muted">last 5 minutes</span></div>
+      <div class="grid-2 tight">
+        <div><h3>Use (%)</h3><div class="chart-box"><canvas id="sys-res"></canvas></div></div>
+        <div><h3>Memory (GB)</h3><div class="chart-box"><canvas id="sys-mem"></canvas></div></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-head"><h2>Time to build the map of a field</h2></div><div class="table-wrap" id="sys-flights"></div></div>
+    <details class="card fold"><summary class="card-head"><h2>Model catalogue <span class="cnt" id="cat-count"></span></h2><span class="chev"></span></summary><div class="table-wrap" id="sys-cat"></div></details>
+  </section>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head"><h2 id="modal-title"></h2><button class="btn sm" id="modal-close">Close</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="confirm" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal-box sm">
+    <div class="modal-head"><h2 id="confirm-title"></h2></div>
+    <div id="confirm-body" class="confirm-body"></div>
+    <div class="modal-foot"><button class="btn" id="confirm-cancel">Cancel</button><button class="btn" id="confirm-ok"></button></div>
+  </div>
+</div>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script src="/static/js/common.js?v=27"></script>
+<script src="/static/js/fieldmap.js?v=27"></script>
+<script src="/static/js/pages.js?v=27"></script>
+</body>
+</html>

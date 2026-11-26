@@ -164,3 +164,8 @@ benchmark/*/upstream/**/*.egg-info/
 
 .authors.local
 .mailmap
+
+# web app (webapp/): model files and per-flight storage stay on the machine
+webapp/models/*.onnx
+webapp/models/_tmp/
+webapp/storage/
