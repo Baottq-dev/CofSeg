@@ -1,13 +1,18 @@
 # distill/ — cải tiến YOLO26-seg cho CoffeeSeg
 
-Thư mục này chứa mọi phần cải tiến của đợt nghiên cứu Q1. Hiện có:
-- **trò nhẹ** (YOLO26-seg độ rộng 0,375 hoặc 0,25 với ba thay đổi ở đầu; đợt 1 chọn 0,25);
-- **giám sát mặt nạ ngoài hộp** (K-A);
-- **chắt lọc tri thức** từ ba thầy seed 0 cùng fold: mặt nạ từ mô hình gốc YOLO26s, SOLOv2 và Mask2Former, đặc trưng từ YOLO26s.
+Thư mục này chứa mô hình nhẹ và phần chắt lọc tri thức của dự án:
+- **mô hình trò nhẹ**: YOLO26-seg độ rộng 0,375 hoặc 0,25 với ba thay đổi ở đầu; bản 0,25 được chọn;
+- **chắt lọc tri thức** từ ba thầy seed 0 cùng fold: mặt nạ từ mô hình gốc YOLO26s, SOLOv2 và Mask2Former, đặc trưng từ YOLO26s;
+- **giám sát mặt nạ ngoài hộp** trên YOLO26s-seg: thử nghiệm không đưa vào báo cáo và file kết quả; code và config vẫn giữ.
 
-Sau này thêm SOLOv2 + 8 phép và đo Jetson.
+**Tên gọi trong báo cáo:**
+- kiến trúc độ rộng 0,25 train thường là *YOLO26n-Lite*;
+- cùng kiến trúc đó train với chắt lọc là *Student*;
+- Student train thêm 8 phép xoay/lật (`--aug ag1`) là *Final model*, mô hình mà ứng dụng web dùng.
 
-`benchmark/` chỉ giữ các model đem so, chạy công thức chuẩn. Kế hoạch các đợt chạy, cổng của từng đợt và lệnh molab nằm trong tài liệu nghiên cứu của nhóm, ngoài git.
+Trong code, config và tên run, kiến trúc này mang tên `tro` (trò).
+
+`benchmark/` chỉ giữ các model đem so, chạy công thức chuẩn. Kế hoạch thí nghiệm và lệnh chạy trên molab nằm trong tài liệu của nhóm, ngoài git.
 
 ## Quan hệ với benchmark/
 
@@ -33,7 +38,7 @@ Sau này thêm SOLOv2 + 8 phép và đo Jetson.
 | `student.py` | Trò: `Proto26S8`, `Segment26Student`, dựng từ yaml YOLO26-seg, lấy trọng số từ checkpoint COCO (chép nguyên hoặc chọn đều) |
 | `outside_box.py` | Loss mặt nạ trong hộp nhãn giãn, nhật ký epoch `loss_outside_box.csv` |
 | `teachers.py` | Bảng ba thầy (thư mục benchmark, config chấm, tên run, file trọng số); tìm trọng số và lượt chấm của thầy theo fold |
-| `teacher_infer.py` | Pha 0: ba thầy suy luận trên ảnh train của một fold bằng `evaluate.py --split train` của benchmark |
+| `teacher_infer.py` | Bước đầu của chắt lọc: ba thầy suy luận trên ảnh train của một fold bằng `evaluate.py --split train` của benchmark |
 | `teacher_masks.py` | Ghép dự đoán của thầy với tán nhãn, ghi đích mặt nạ (ảnh 4 kênh) và `meta.json` |
 | `kd_data.py` | Dataset train mang đích thầy qua các phép biến đổi của ultralytics; với `--aug ag1`, ghép với `AugDataset` của benchmark và mang đích theo phép chuyển vị |
 | `kd_loss.py` | Loss mặt nạ với đích trộn, PKD trên đặc trưng, lớp 1×1 khớp kênh, nhật ký epoch `loss_kd.csv` |
@@ -42,13 +47,13 @@ Sau này thêm SOLOv2 + 8 phép và đo Jetson.
 | `configs/train/tro.yaml`, `configs/eval/tro.yaml` | Trò 0,375, lấy trọng số từ YOLO26s-seg COCO, tên run `tro-seg` |
 | `configs/train/tro-025.yaml`, `configs/eval/tro-025.yaml` | Trò 0,25, lấy trọng số từ YOLO26n-seg COCO, tên run `tro-seg-w0.25` |
 | `configs/train/yolo26s-ka.yaml`, `configs/eval/yolo26s-ka.yaml` | YOLO26s-seg + giám sát ngoài hộp, tên run `yolo26s-seg-ka`; lúc chấm cắt ×1,1 |
-| `configs/train/tro-025-kd.yaml`, `configs/eval/tro-025-kd.yaml` | Trò 0,25 + chắt lọc (đợt 2), tên run `tro-seg-kd-w0.25` |
+| `configs/train/tro-025-kd.yaml`, `configs/eval/tro-025-kd.yaml` | Trò 0,25 + chắt lọc, tên run `tro-seg-kd-w0.25` |
 | `configs/eval/tro-025-kd-ag1.yaml` | Chấm trò 0,25 + chắt lọc train với `--aug ag1`, tên run `tro-seg-kd-w0.25-ag1`; train dùng `configs/train/tro-025-kd.yaml` kèm `--aug ag1` |
 | `tests/` | 100 test, dựng model, ảnh, nhãn và dự đoán của thầy tại chỗ, không cần `data/` hay `weights/` |
 
 ## Trò (`student:`)
 
-Trò là YOLO26-seg với ba thay đổi ở đầu. Đợt 1 chạy hai độ rộng (quyết định 29/10) rồi chọn một:
+Trò là YOLO26-seg với ba thay đổi ở đầu. Hai độ rộng đã được chạy, rồi chọn 0,25:
 
 | Độ rộng | Tham số | GFLOPs (1024×576, sau fuse) | So với YOLO26s-seg | Nguồn trọng số |
 |---|---:|---:|---:|---|
@@ -77,12 +82,15 @@ Mỗi thay đổi ở đầu tắt riêng được:
   - Mọi khối kênh của trò bằng đúng 0,75 khối của nguồn (nhánh tách đôi của C3k2, các đầu vào của Concat, bốn bản sao của SPPF), nên phép chọn đều tự khớp giữa lớp xuất và lớp nhận.
   - Attention đổi số head (4 → 3) mà giữ cỡ head, nên ở đó chọn nguyên head.
   - Kiểm (test): lớp đầu của trò trùng tuyệt đối các kênh đã chọn; ở lớp sâu, đặc trưng còn tương quan với đúng các kênh đã chọn, còn chọn tiền tố hay khởi tạo ngẫu nhiên thì không.
-  - Phạm vi: đây là cách khởi tạo, không phải nén. Với trọng số COCO, tương quan giảm còn khoảng 0,1 sau vài khối. Đó là lý do đợt 1 chạy cả hai độ rộng.
+  - Phạm vi: đây là cách khởi tạo, không phải nén. Với trọng số COCO, tương quan giảm còn khoảng 0,1 sau vài khối. Đó là lý do cả hai độ rộng đều được chạy.
 - **Lớp cuối của nhánh lớp và semseg** (80 lớp COCO → 1) giữ khởi tạo, như mọi lượt fine-tune của benchmark.
 
-**Ablation (đợt 5):** đổi từng khoá bằng `--set`. Tên run tự mang hậu tố của mọi khoá khác mặc định. Ví dụ đầu gốc ở cùng độ rộng là `--set student.nm=32 --set student.proto_s8=false --set student.drop_p3=false`, ra tên `tro-seg-nm32-ps4-p3`.
+**Ablation:** đổi từng khoá bằng `--set`. Tên run tự mang hậu tố của mọi khoá khác mặc định. Ví dụ đầu gốc ở cùng độ rộng là `--set student.nm=32 --set student.proto_s8=false --set student.drop_p3=false`, ra tên `tro-seg-nm32-ps4-p3`.
 
 ## Giám sát mặt nạ ngoài hộp (`outside_box:`)
+
+Thử nghiệm này không đưa vào báo cáo và file kết quả. Phần dưới chỉ mô tả code
+để chạy lại được.
 
 **Lúc train:**
 - Loss mặt nạ tính trong hộp nhãn giãn `train_expand` (1,25) lần quanh tâm, kẹp trong lưới.
