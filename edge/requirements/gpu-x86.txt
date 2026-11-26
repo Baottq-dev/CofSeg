@@ -1,0 +1,13 @@
+# Bộ GPU trên máy x86 có GPU NVIDIA rời (laptop đối chứng): Python 3.10.12 (uv), CUDA 12.6, TensorRT 10.3.
+# Cùng phiên bản với bộ GPU của Jetson (gpu-jetson.txt), trừ các gói chỉ có ở từng loại máy.
+#   uv pip install --no-deps torch==2.8.0+cu126 torchvision==0.23.0+cu126 --index-url https://download.pytorch.org/whl/cu126
+#   uv pip install --no-deps -r edge/requirements/gpu-x86.txt --extra-index-url https://pypi.nvidia.com
+-r gpu-common.txt
+onnxruntime-gpu==1.23.0
+nvidia-cuda-runtime-cu12==12.9.79
+nvidia-ml-py==13.615.71
+tensorrt-cu12==10.3.0
+tensorrt-cu12-bindings==10.3.0
+tensorrt-cu12-libs==10.3.0
+colorama==0.4.6; sys_platform == "win32"
+pyreadline3==3.5.6; sys_platform == "win32"

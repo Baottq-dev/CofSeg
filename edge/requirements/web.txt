@@ -1,0 +1,4 @@
+# Thêm cho máy chủ web (webapp/server.py), cài sau bộ GPU; để pip tự giải phụ thuộc của các gói này.
+fastapi==0.139.0
+uvicorn==0.49.0
+python-multipart==0.0.32

@@ -1,0 +1,6 @@
+# Bộ GPU trên Jetson Orin, JetPack 6.2.x (L4T R36, CUDA 12.6, TensorRT 10.3): Python 3.10 của hệ thống, venv có
+# --system-site-packages để thấy bản Python của TensorRT trong JetPack. torch và ONNX Runtime bản Jetson:
+#   pip install --no-deps torch==2.8.0 torchvision==0.23.0 --index-url https://pypi.jetson-ai-lab.io/jp6/cu126
+#   pip install --no-deps https://github.com/ultralytics/assets/releases/download/v0.0.0/onnxruntime_gpu-1.23.0-cp310-cp310-linux_aarch64.whl
+#   pip install --no-deps -r edge/requirements/gpu-jetson.txt
+-r gpu-common.txt
