@@ -46,36 +46,38 @@ Mọi số dưới đây là **trung bình 3 seed (0, 1, 2) ± độ lệch chu�
 
 ### Mô hình nhẹ với chắt lọc tri thức (`distill/`)
 
-**Mô hình trò** là YOLO26-seg độ rộng 0,25 với ba thay đổi ở đầu:
+**YOLO26n-Lite** là YOLO26-seg độ rộng 0,25 với ba thay đổi ở đầu:
 - lớp 3×3 thứ hai của Proto chạy ở stride 8;
 - bỏ nhánh dự đoán ở P3;
 - 16 prototype thay vì 32.
 
-**Chắt lọc** học từ ba thầy khác họ (YOLO26s-seg, SOLOv2, Mask2Former):
+**Student** là YOLO26n-Lite train bằng chắt lọc tri thức từ ba thầy khác họ (YOLO26s-seg, SOLOv2, Mask2Former):
 - đích mặt nạ là trung bình mặt nạ của các thầy, trộn với nhãn;
 - chắt lọc đặc trưng (PKD) từ YOLO26s-seg.
+
+**Final model** là Student train thêm 8 phép xoay/lật. Đây là mô hình mà ứng dụng web dùng.
 
 | Cấu hình | Tham số (triệu) | GFLOPs | mask mAP@50:95 | mask mAP@75 |
 |---|---:|---:|---:|---:|
 | YOLO26s-seg (mô hình gốc) | 10,37 | 49,54 | 65,89 ± 1,19 | 79,30 ± 1,60 |
 | YOLO26s-seg + 8 phép xoay/lật | 10,37 | 49,54 | 66,86 ± 0,35 | 80,32 ± 0,24 |
 | YOLO26n-seg | 2,69 | 13,15 | 64,65 ± 0,26 | 77,78 ± 0,13 |
-| Trò, không chắt lọc | 2,57 | 9,95 | 63,48 ± 1,20 | 76,39 ± 1,25 |
-| Trò + chắt lọc ba thầy | 2,57 | 9,95 | 65,87 ± 0,20 | 79,21 ± 0,14 |
-| **Trò + chắt lọc + 8 phép xoay/lật** (cấu hình cuối) | **2,57** | **9,95** | 66,63 ± 0,22 | 80,00 ± 0,47 |
+| YOLO26n-Lite (không chắt lọc) | 2,57 | 9,95 | 63,48 ± 1,20 | 76,39 ± 1,25 |
+| Student (chắt lọc ba thầy) | 2,57 | 9,95 | 65,87 ± 0,20 | 79,21 ± 0,14 |
+| **Final model** (Student + 8 phép xoay/lật) | **2,57** | **9,95** | 66,63 ± 0,22 | 80,00 ± 0,47 |
 
 **Cách đọc bảng:**
-- Cấu hình cuối dùng khoảng 20% GFLOPs và 25% tham số của YOLO26s-seg.
+- Final model dùng khoảng 20% GFLOPs và 25% tham số của YOLO26s-seg.
 - So với YOLO26s-seg: mAP@50:95 chênh +0,74, nhỏ hơn độ lệch chuẩn giữa seed của mô hình gốc (1,19), nên đọc là **ngang**, không phải hơn.
 - So với YOLO26s-seg train cùng 8 phép xoay/lật: thấp hơn 0,23.
-- Chắt lọc tăng 2,39 điểm so với trò không chắt lọc, lợi chủ yếu ở độ khít mặt nạ (mAP@75, mAP@90).
+- Chắt lọc tăng 2,39 điểm (Student so với YOLO26n-Lite), lợi chủ yếu ở độ khít mặt nạ (mAP@75, mAP@90).
 
 ### Toàn bộ kết quả: `results/`
 
 [`results/ket_qua_tat_ca_luot_chay.xlsx`](results/ket_qua_tat_ca_luot_chay.xlsx) có mọi cấu hình đã chạy, mỗi cấu hình một sheet:
 - 8 mô hình benchmark;
 - 16 biến thể của YOLO26s-seg (loss, kiến trúc, tăng cường);
-- 10 cấu hình của trò và chắt lọc, gồm các bước ablation và các cách chọn thầy.
+- 10 cấu hình của mô hình nhẹ và chắt lọc, gồm các bước ablation và các cách chọn thầy.
 
 Sheet "Mục lục" tóm tắt mỗi cấu hình một dòng.
 
@@ -99,7 +101,7 @@ Sheet "Mục lục" tóm tắt mỗi cấu hình một dòng.
 | `canopyseg/` | Thư viện dùng chung: đọc cấu hình, dữ liệu COCO/YOLO, cắt fold, chấm theo fold, đo chồng lấn giữa các ảnh, quản lý trọng số, ghi log lượt chạy |
 | `benchmark/` | Các mô hình của bảng so sánh, mỗi framework một thư mục độc lập (`yolo/`, `maskrcnn/`, `solov2/`, `mask2former/`) với code, config, test và README riêng. Xem [`benchmark/README.md`](benchmark/README.md) |
 | `distill/` | Mô hình nhẹ và chắt lọc tri thức. Dùng lại trainer, bộ đọc dữ liệu và bộ chấm của `benchmark/yolo`, nên số so thẳng được với benchmark. Xem [`distill/README.md`](distill/README.md) |
-| `edge/` | Triển khai trên thiết bị biên (Raspberry Pi 4, Jetson Orin NX): cài đặt theo bộ phiên bản ghim, đo suy luận và dựng bản đồ (thời gian, FPS, bộ nhớ, điện), chạy bằng ONNX Runtime hoặc TensorRT, kiểm tương đương đầu ra, chấm mAP bằng TensorRT. Xem [`edge/README.md`](edge/README.md) |
+| `edge/` | Triển khai trên thiết bị biên (Raspberry Pi 4, Jetson Orin NX): cài đặt theo bộ phiên bản ghim, đo suy luận và dựng bản đồ (thời gian, FPS, bộ nhớ), chạy bằng ONNX Runtime hoặc TensorRT, kiểm tương đương đầu ra, chấm mAP bằng TensorRT. Xem [`edge/README.md`](edge/README.md) |
 | `webapp/` | Ứng dụng web dựng bản đồ ra hoa của một ruộng từ ảnh hoặc video của một lần bay: phân đoạn tán, độ phủ hoa, ghép ảnh, đa giác tán, tài khoản người dùng. Xem [`webapp/README.md`](webapp/README.md) |
 | `results/` | File kết quả đã gộp (mục [Kết quả](#toàn-bộ-kết-quả-results)) |
 | `configs/` | `config.yaml` (đường dẫn dữ liệu, SAM), `weights.yaml` (bản kê trọng số), `dataset/` (cách cắt fold), `flower_rounds.yaml` (các vòng gán nhãn hoa) |
@@ -169,7 +171,7 @@ Mỗi mô hình có lệnh train và chấm trong README của thư mục mình.
 python scripts/summarize_folds.py --eval benchmark/*/runs/eval
 ```
 
-### Trò và chắt lọc
+### Mô hình nhẹ và chắt lọc
 
 Chạy từ gốc repo, env `cofseg`, cho từng fold. Ví dụ với fold 1, seed 0:
 
@@ -180,16 +182,16 @@ python distill/teacher_infer.py --data data/export/field/f1 --weights-from runs/
 # 2. Dựng đích mặt nạ: trung bình mặt nạ của các thầy khớp với từng tán nhãn
 python distill/teacher_masks.py --data data/export/field/f1 --evals runs/distill_teachers/eval --out runs/distill_teachers/targets/mean3
 
-# 3. Train trò với chắt lọc và 8 phép xoay/lật (cấu hình cuối)
+# 3. Train Final model: chắt lọc và 8 phép xoay/lật
 python distill/train.py --config distill/configs/train/tro-025-kd.yaml --data data/export/field/f1 --runs distill_seed0 --seed 0 --aug ag1
 
 # 4. Chấm trên ruộng thử
 python distill/evaluate.py --config distill/configs/eval/tro-025-kd-ag1.yaml --weights distill_seed0/train/<run>/weights/best.pt --data data/export/field/f1 --split test --runs distill_seed0
 ```
 
-- Trò không chắt lọc dùng `distill/configs/train/tro-025.yaml` và `distill/configs/eval/tro-025.yaml`.
+- YOLO26n-Lite (không chắt lọc) dùng `distill/configs/train/tro-025.yaml` và `distill/configs/eval/tro-025.yaml`.
 - Thêm `--print-config` để in tham số cuối cùng mà không train.
-- Phải chấm trò bằng `distill/evaluate.py`, vì checkpoint của trò chứa lớp của gói `distill`.
+- Phải chấm YOLO26n-Lite, Student và Final model bằng `distill/evaluate.py`, vì checkpoint của chúng chứa lớp của gói `distill`.
 
 Chi tiết các khối config (`student:`, `kd:`) và các dòng ablation: [`distill/README.md`](distill/README.md).
 
@@ -237,7 +239,7 @@ python -m pytest distill/tests
 - **Nhật ký mỗi lượt chạy:** phiên bản phần mềm, GPU, commit và mã băm của bộ dữ liệu, để mọi con số truy được về đúng mã và dữ liệu đã sinh ra nó.
 - **Chấm:**
   - mọi mô hình đi qua cùng một bộ chấm ở độ phân giải gốc 2560×1440, ngưỡng điểm 0,05, tối đa 100 dự đoán mỗi ảnh;
-  - các YOLO và trò dùng NMS 0,7;
+  - các YOLO, kể cả ba mô hình nhẹ, dùng NMS 0,7;
   - checkpoint chấm là `best.pt`, chọn theo mask AP trên ruộng val;
   - P, R, F1 tại ngưỡng cho F1 lớn nhất do bộ chấm ghi vào `summary.pr_best_f1`. Các lượt chấm trước ngày 14/11/2026 được thêm khối này bằng lệnh dưới đây. Lệnh chỉ đọc lại `per_region.csv` của lượt chấm, không chạy mô hình, và không đổi khoá nào khác:
 

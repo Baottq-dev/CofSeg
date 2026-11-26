@@ -96,7 +96,7 @@ cho cỡ `s`.
 
 Ba nhóm dưới đây là 16 biến thể của YOLO26s-seg đã thử (loss, kiến trúc, tăng
 cường), mỗi biến thể chạy seed 0 trên 6 fold rồi so với mô hình gốc cùng seed.
-Chỉ **8 phép xoay/lật** (`--aug ag1`) được giữ, và nằm trong cấu hình cuối của
+Chỉ **8 phép xoay/lật** (`--aug ag1`) được giữ, và nằm trong Final model của
 `distill/`. Kết quả từng biến thể: `results/ket_qua_tat_ca_luot_chay.xlsx` ở gốc
 repo.
 

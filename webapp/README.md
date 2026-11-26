@@ -129,7 +129,7 @@ Cấu hình bằng biến môi trường:
   - GPU rời: `nvidia-smi`;
   - Jetson: tải GPU đọc từ `/sys`;
   - Windows không cho đọc nhiệt độ CPU.
-- Danh mục mô hình. Chuyển qua lại giữa mô hình cuối, YOLO26n-seg và mô hình gốc YOLO26s-seg.
+- Danh mục mô hình. Chuyển qua lại giữa Final model, YOLO26n-seg và mô hình gốc YOLO26s-seg.
 
 ## Xử lý một lần bay (`pipeline.py`)
 

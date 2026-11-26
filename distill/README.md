@@ -1,7 +1,7 @@
 # distill/ — cải tiến YOLO26-seg cho CoffeeSeg
 
 Thư mục này chứa mô hình nhẹ và phần chắt lọc tri thức của dự án:
-- **mô hình trò nhẹ**: YOLO26-seg độ rộng 0,375 hoặc 0,25 với ba thay đổi ở đầu; bản 0,25 được chọn;
+- **YOLO26n-Lite**: YOLO26-seg độ rộng 0,375 hoặc 0,25 với ba thay đổi ở đầu; bản 0,25 được chọn;
 - **chắt lọc tri thức** từ ba thầy seed 0 cùng fold: mặt nạ từ mô hình gốc YOLO26s, SOLOv2 và Mask2Former, đặc trưng từ YOLO26s;
 - **giám sát mặt nạ ngoài hộp** trên YOLO26s-seg: thử nghiệm không đưa vào báo cáo và file kết quả; code và config vẫn giữ.
 
@@ -10,7 +10,7 @@ Thư mục này chứa mô hình nhẹ và phần chắt lọc tri thức của 
 - cùng kiến trúc đó train với chắt lọc là *Student*;
 - Student train thêm 8 phép xoay/lật (`--aug ag1`) là *Final model*, mô hình mà ứng dụng web dùng.
 
-Trong code, config và tên run, kiến trúc này mang tên `tro` (trò).
+Trong code, config và tên run, kiến trúc này mang tên `tro` (trò), ví dụ `tro-025.yaml`, `tro-seg-kd-w0.25`.
 
 `benchmark/` chỉ giữ các model đem so, chạy công thức chuẩn. Kế hoạch thí nghiệm và lệnh chạy trên molab nằm trong tài liệu của nhóm, ngoài git.
 
@@ -23,7 +23,7 @@ Trong code, config và tên run, kiến trúc này mang tên `tro` (trò).
 - **Một chiều:** `benchmark/` không bao giờ import `distill/`.
 - **Cùng bộ chấm:** số của `distill/` so thẳng được với bảng benchmark.
 - **Trainer riêng `distill_yolo`** (`trainer.py`) kế thừa `YoloTrainer` của benchmark. Nó thêm ba khối config:
-  - `student:` dựng trò thay cho model của config;
+  - `student:` dựng YOLO26n-Lite thay cho model của config;
   - `outside_box:` thay loss mặt nạ;
   - `kd:` chắt lọc: dataset train mang đích mặt nạ của thầy, loss mặt nạ học đích trộn, loss PKD trên đặc trưng.
 
@@ -35,25 +35,25 @@ Trong code, config và tên run, kiến trúc này mang tên `tro` (trò).
 |---|---|
 | `__init__.py` | Đặt `benchmark/yolo` lên đầu `sys.path` cho `import cofseg`; tắt tự cài gói của ultralytics (xem mục Lưu ý) |
 | `blocks.py` | Kiểm tham số, đặt nhãn tên run, mô tả cho run.log của ba khối `student`, `outside_box`, `kd`; không import torch |
-| `student.py` | Trò: `Proto26S8`, `Segment26Student`, dựng từ yaml YOLO26-seg, lấy trọng số từ checkpoint COCO (chép nguyên hoặc chọn đều) |
+| `student.py` | YOLO26n-Lite: `Proto26S8`, `Segment26Student`, dựng từ yaml YOLO26-seg, lấy trọng số từ checkpoint COCO (chép nguyên hoặc chọn đều) |
 | `outside_box.py` | Loss mặt nạ trong hộp nhãn giãn, nhật ký epoch `loss_outside_box.csv` |
 | `teachers.py` | Bảng ba thầy (thư mục benchmark, config chấm, tên run, file trọng số); tìm trọng số và lượt chấm của thầy theo fold |
 | `teacher_infer.py` | Bước đầu của chắt lọc: ba thầy suy luận trên ảnh train của một fold bằng `evaluate.py --split train` của benchmark |
 | `teacher_masks.py` | Ghép dự đoán của thầy với tán nhãn, ghi đích mặt nạ (ảnh 4 kênh) và `meta.json` |
 | `kd_data.py` | Dataset train mang đích thầy qua các phép biến đổi của ultralytics; với `--aug ag1`, ghép với `AugDataset` của benchmark và mang đích theo phép chuyển vị |
 | `kd_loss.py` | Loss mặt nạ với đích trộn, PKD trên đặc trưng, lớp 1×1 khớp kênh, nhật ký epoch `loss_kd.csv` |
-| `trainer.py` | Trainer `distill_yolo`; lớp SegmentationTrainer dựng trò, gắn loss, dataset và thầy của chắt lọc; ghép được với lớp của `--aug`; chắt lọc mặt nạ chỉ ghép với `ag1` |
+| `trainer.py` | Trainer `distill_yolo`; lớp SegmentationTrainer dựng YOLO26n-Lite, gắn loss, dataset và thầy của chắt lọc; ghép được với lớp của `--aug`; chắt lọc mặt nạ chỉ ghép với `ag1` |
 | `train.py`, `evaluate.py` | Lệnh train và chấm (chạy từ gốc repo) |
-| `configs/train/tro.yaml`, `configs/eval/tro.yaml` | Trò 0,375, lấy trọng số từ YOLO26s-seg COCO, tên run `tro-seg` |
-| `configs/train/tro-025.yaml`, `configs/eval/tro-025.yaml` | Trò 0,25, lấy trọng số từ YOLO26n-seg COCO, tên run `tro-seg-w0.25` |
+| `configs/train/tro.yaml`, `configs/eval/tro.yaml` | YOLO26n-Lite độ rộng 0,375, lấy trọng số từ YOLO26s-seg COCO, tên run `tro-seg` |
+| `configs/train/tro-025.yaml`, `configs/eval/tro-025.yaml` | YOLO26n-Lite độ rộng 0,25, lấy trọng số từ YOLO26n-seg COCO, tên run `tro-seg-w0.25` |
 | `configs/train/yolo26s-ka.yaml`, `configs/eval/yolo26s-ka.yaml` | YOLO26s-seg + giám sát ngoài hộp, tên run `yolo26s-seg-ka`; lúc chấm cắt ×1,1 |
-| `configs/train/tro-025-kd.yaml`, `configs/eval/tro-025-kd.yaml` | Trò 0,25 + chắt lọc, tên run `tro-seg-kd-w0.25` |
-| `configs/eval/tro-025-kd-ag1.yaml` | Chấm trò 0,25 + chắt lọc train với `--aug ag1`, tên run `tro-seg-kd-w0.25-ag1`; train dùng `configs/train/tro-025-kd.yaml` kèm `--aug ag1` |
+| `configs/train/tro-025-kd.yaml`, `configs/eval/tro-025-kd.yaml` | Student: YOLO26n-Lite 0,25 + chắt lọc, tên run `tro-seg-kd-w0.25` |
+| `configs/eval/tro-025-kd-ag1.yaml` | Chấm Final model (Student train với `--aug ag1`), tên run `tro-seg-kd-w0.25-ag1`; train dùng `configs/train/tro-025-kd.yaml` kèm `--aug ag1` |
 | `tests/` | 100 test, dựng model, ảnh, nhãn và dự đoán của thầy tại chỗ, không cần `data/` hay `weights/` |
 
-## Trò (`student:`)
+## YOLO26n-Lite (`student:`)
 
-Trò là YOLO26-seg với ba thay đổi ở đầu. Hai độ rộng đã được chạy, rồi chọn 0,25:
+YOLO26n-Lite là YOLO26-seg với ba thay đổi ở đầu. Hai độ rộng đã được chạy, rồi chọn 0,25:
 
 | Độ rộng | Tham số | GFLOPs (1024×576, sau fuse) | So với YOLO26s-seg | Nguồn trọng số |
 |---|---:|---:|---:|---|
@@ -73,15 +73,15 @@ Mỗi thay đổi ở đầu tắt riêng được:
 **Khởi tạo** (mọi model benchmark đều khởi đầu từ COCO):
 - **Quy tắc chung:** trọng số lấy từ checkpoint COCO ở khoá `model:` của config, gọi là nguồn.
   - Tensor cùng cỡ thì chép nguyên.
-  - Tensor hẹp hơn thì chọn đều theo Weight Selection (Xu và cộng sự, ICLR 2024): mỗi chiều kênh S của nguồn → T của trò lấy các chỉ số ⌊k·S/T⌋.
-  - Nguồn hẹp hơn trò thì lượt train dừng.
-- **Trò 0,25 ← YOLO26n-seg:** cùng độ rộng.
+  - Tensor hẹp hơn thì chọn đều theo Weight Selection (Xu và cộng sự, ICLR 2024): mỗi chiều kênh S của nguồn → T của YOLO26n-Lite lấy các chỉ số ⌊k·S/T⌋.
+  - Nguồn hẹp hơn YOLO26n-Lite thì lượt train dừng.
+- **Độ rộng 0,25 ← YOLO26n-seg:** cùng độ rộng.
   - 663 tensor chép nguyên, 167 tensor chọn: các lớp theo số prototype (32 → 16) và nhánh điểm.
-  - Nhánh điểm của YOLO26n COCO rộng 80 kênh vì COCO có 80 lớp; train 1 lớp thì chỉ 64 kênh. Trò lấy 64/80 kênh. YOLO26n-seg của benchmark thì để phần này ngẫu nhiên, vì ultralytics bỏ qua tensor lệch cỡ.
-- **Trò 0,375 ← YOLO26s-seg:** không có checkpoint COCO cùng độ rộng.
-  - Mọi khối kênh của trò bằng đúng 0,75 khối của nguồn (nhánh tách đôi của C3k2, các đầu vào của Concat, bốn bản sao của SPPF), nên phép chọn đều tự khớp giữa lớp xuất và lớp nhận.
+  - Nhánh điểm của YOLO26n COCO rộng 80 kênh vì COCO có 80 lớp; train 1 lớp thì chỉ 64 kênh. YOLO26n-Lite lấy 64/80 kênh. YOLO26n-seg của benchmark thì để phần này ngẫu nhiên, vì ultralytics bỏ qua tensor lệch cỡ.
+- **Độ rộng 0,375 ← YOLO26s-seg:** không có checkpoint COCO cùng độ rộng.
+  - Mọi khối kênh của bản 0,375 bằng đúng 0,75 khối của nguồn (nhánh tách đôi của C3k2, các đầu vào của Concat, bốn bản sao của SPPF), nên phép chọn đều tự khớp giữa lớp xuất và lớp nhận.
   - Attention đổi số head (4 → 3) mà giữ cỡ head, nên ở đó chọn nguyên head.
-  - Kiểm (test): lớp đầu của trò trùng tuyệt đối các kênh đã chọn; ở lớp sâu, đặc trưng còn tương quan với đúng các kênh đã chọn, còn chọn tiền tố hay khởi tạo ngẫu nhiên thì không.
+  - Kiểm (test): lớp đầu của bản 0,375 trùng tuyệt đối các kênh đã chọn; ở lớp sâu, đặc trưng còn tương quan với đúng các kênh đã chọn, còn chọn tiền tố hay khởi tạo ngẫu nhiên thì không.
   - Phạm vi: đây là cách khởi tạo, không phải nén. Với trọng số COCO, tương quan giảm còn khoảng 0,1 sau vài khối. Đó là lý do cả hai độ rộng đều được chạy.
 - **Lớp cuối của nhánh lớp và semseg** (80 lớp COCO → 1) giữ khởi tạo, như mọi lượt fine-tune của benchmark.
 
@@ -121,9 +121,9 @@ Ba bước, theo thứ tự, cho từng fold:
    - Loss mặt nạ: đích của tán có thầy là (1 − α)·nhãn + α·thầy, vùng tính là hộp nhãn như gốc. BCE tuyến tính theo đích, nên tổng trọng số loss mặt nạ không đổi; α = 0 trùng từng số với loss gốc.
    - Đặc trưng: YOLO26s thầy cùng fold, đóng băng, chạy trên đúng batch đã biến đổi.
      - Ba cặp đặc trưng: P4, P5 (đầu vào của đầu) và đầu ra `feat_fuse` của Proto.
-     - Lớp 1×1 (`kd_adapter`) đưa trò về số kênh của thầy.
+     - Lớp 1×1 (`kd_adapter`) đưa Student về số kênh của thầy.
      - Loss PKD: chuẩn hoá từng kênh rồi MSE / 2, tức 1 − tương quan Pearson. Trong hộp nhãn và ngoài hộp lấy trung bình riêng, ngoài hộp nhân `feat_bg`.
-   - Sau khi train, `kd_adapter` được gỡ khỏi các file trong `<run>/weights`, nên `best.pt` chỉ còn đúng kiến trúc của trò.
+   - Sau khi train, `kd_adapter` được gỡ khỏi các file trong `<run>/weights`, nên `best.pt` chỉ còn đúng kiến trúc của YOLO26n-Lite.
    - Với `--aug ag1`, dataset train là lớp ghép của `KDDataset` và `AugDataset` của benchmark. Phép chuyển vị của ag1 không nằm trong ultralytics, nên `KDTranspose` bọc nó: ảnh bị chuyển vị thì ảnh đích cũng vậy. Phép bọc không rút thêm số ngẫu nhiên. Tên run có thêm hậu tố `-ag1`; lúc chấm dùng `configs/eval/tro-025-kd-ag1.yaml`.
 
 | Khoá | Mặc định | Nghĩa |
@@ -188,8 +188,8 @@ Mất khoảng nửa phút trên CPU. Phép đo GFLOPs cần `thop`, thiếu th�
 
 ## Lưu ý
 
-- **Chấm trò bằng `distill/evaluate.py`, không bằng `benchmark/yolo/evaluate.py`.**
-  - Checkpoint của trò chứa lớp của gói `distill`.
+- **Chấm YOLO26n-Lite, Student và Final model bằng `distill/evaluate.py`, không bằng `benchmark/yolo/evaluate.py`.**
+  - Checkpoint của các mô hình này chứa lớp của gói `distill`.
   - Ở nơi không import được `distill`, ultralytics coi đó là gói thiếu và tự `pip install distill` từ PyPI — một gói lạ. `distill/__init__.py` đặt `YOLO_AUTOINSTALL=false` để chặn việc này.
   - Checkpoint của giám sát ngoài hộp là SegmentationModel chuẩn, nạp được ở mọi nơi.
 - **Đoạn chép:** trainer dừng nếu ultralytics khác phiên bản 8.4.143, vì các đoạn sau chép từ bản đó:
