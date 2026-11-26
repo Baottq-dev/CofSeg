@@ -43,7 +43,10 @@ class YoloSegModel(SegmentationModel):
         # cắt sát box, còn đầu A1 xuất tham số của một mạng nhỏ cho từng tán.
         self.mask_head = "gốc"
         self._predict_kw: dict = {}
-        head = type(self.model.model.model[-1]).__name__
+        # File ONNX (kiểm mAP sau khi xuất, webapp/tools/export_models.py) không có
+        # nn.Module để đọc tên đầu; bản xuất chỉ từ đầu gốc nên đi predictor gốc.
+        is_onnx = str(weights).lower().endswith(".onnx")
+        head = "onnx" if is_onnx else type(self.model.model.model[-1]).__name__
         if head == "Segment26Dyn":
             from ..training.dyn_head import DynSegPredictor
 
