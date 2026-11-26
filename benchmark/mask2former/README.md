@@ -48,24 +48,25 @@ Dòng kiểm cuối đi qua `mask2former/__init__` → `fast_eval_api` →
 ## Chạy
 
 Từ **gốc repo**. `--data` nhận thư mục fold, `--name` chỉ là tên model (quy ước
-ở `benchmark/README.md`). Lệnh dưới chạy bộ **block**, fold **f1**; đổi `block`
-hoặc `f1` ở cả ba chỗ là ra lượt khác.
+ở `benchmark/README.md`). Lệnh dưới chạy bộ **field**, fold **f1**, seed 0; đổi
+`f1` ở cả ba chỗ là ra fold khác, thêm `--seed 1` hoặc `--seed 2` vào lệnh train
+là ra seed khác.
 
 ```bash
 # 1. huấn luyện — chỉ train + val, không đụng tới split test
 #    (khói: --limit 64 --epochs 3 --warmup_iters 30; lượt ngắn phải truyền số vòng
 #     tuyệt đối vì warmup_iters dưới 1 là PHẦN của lịch)
-python benchmark/mask2former/train.py --config benchmark/mask2former/configs/train/mask2former_r50_d2.yaml --data data/export/block/f1 --runs benchmark/mask2former/runs --name mask2former --workers 2
+python benchmark/mask2former/train.py --config benchmark/mask2former/configs/train/mask2former_r50_d2.yaml --data data/export/field/f1 --runs benchmark/mask2former/runs --name mask2former --workers 2
 
 # 2. chấm test bằng trọng số tốt nhất
-RUN=$(ls -td benchmark/mask2former/runs/train/*_mask2former_block-f1_* | head -1)
-python benchmark/mask2former/evaluate.py --config benchmark/mask2former/configs/eval/mask2former_r50_d2.yaml --weights "$RUN/weights/best.pth" --data data/export/block/f1 --split test --runs benchmark/mask2former/runs --name mask2former
+RUN=$(ls -td benchmark/mask2former/runs/train/*_mask2former_field-f1_* | head -1)
+python benchmark/mask2former/evaluate.py --config benchmark/mask2former/configs/eval/mask2former_r50_d2.yaml --weights "$RUN/weights/best.pth" --data data/export/field/f1 --split test --runs benchmark/mask2former/runs --name mask2former
 
 # 3. dự đoán + kết quả nhỏ
-EV=$(ls -td benchmark/mask2former/runs/eval/*_mask2former_block-f1_* | head -1)
-mkdir -p preds && cp "$EV/predictions.json" preds/mask2former_block_f1.json
-cp "$EV/metrics.json"   benchmark/mask2former/results/mask2former_block_f1_metrics.json
-cp "$EV/per_region.csv" benchmark/mask2former/results/mask2former_block_f1_per_region.csv
+EV=$(ls -td benchmark/mask2former/runs/eval/*_mask2former_field-f1_* | head -1)
+mkdir -p preds && cp "$EV/predictions.json" preds/mask2former_field_f1.json
+cp "$EV/metrics.json"   benchmark/mask2former/results/mask2former_field_f1_metrics.json
+cp "$EV/per_region.csv" benchmark/mask2former/results/mask2former_field_f1_per_region.csv
 
 # test của thư mục này
 cd benchmark/mask2former && python -m pytest tests

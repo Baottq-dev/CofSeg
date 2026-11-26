@@ -1,14 +1,14 @@
-# benchmark/ — bốn model, mỗi model một thư mục độc lập
+# benchmark/ — tám mô hình, bốn thư mục độc lập
 
-Mỗi model của bảng so sánh nằm trọn trong một thư mục, với code, config, cách
-chạy và kết quả riêng. Không thư mục nào import thư mục nào, nên sửa một thư
+Tám mô hình của bảng so sánh chia theo framework thành bốn thư mục, mỗi thư mục
+có code, config, cách chạy và kết quả riêng. Không thư mục nào import thư mục nào, nên sửa một thư
 mục không ảnh hưởng ba thư mục kia.
 
 | Thư mục | Model | Framework | Vai trò trong bảng |
 |---|---|---|---|
-| `maskrcnn/` | Mask R-CNN R50-FPN | detectron2 | **mốc số 0**: mọi model khác báo Δ% mAP so với nó |
+| `maskrcnn/` | Mask R-CNN R50-FPN | detectron2 | hai giai đoạn: đề xuất vùng, rồi mặt nạ trên từng hộp |
 | `solov2/` | SOLOv2 R50-FPN | mmdetection | box-free: lưới + kernel động, không box |
-| `yolo/` | YOLO-Seg (v8 / 11 / 26) | ultralytics | một giai đoạn, thời gian thực |
+| `yolo/` | YOLOv8s, YOLO11s, YOLO26n/s/l-seg | ultralytics | một giai đoạn; **YOLO26s-seg là mô hình gốc** của dự án |
 | `mask2former/` | Mask2Former R50 | detectron2 + repo gốc | query / transformer, mask toàn ảnh |
 
 Mask R-CNN, SOLOv2 và Mask2Former dùng chung backbone ResNet-50, nên chênh
@@ -206,9 +206,11 @@ cùng mảnh đất với train nên lạc quan hơn test.
 
 ### Train, chấm, gộp kết quả
 
-Mỗi model chạy 18 lượt: 6 fold × 3 bộ. Lệnh train và chấm nằm trong README của
-từng model, viết sẵn cho một bộ và một fold; đổi tên bộ (`block`, `flight`,
-`field`) hoặc fold (`f1`..`f6`) là ra các lượt còn lại. Số của ba bộ là ba thí
+**Kết quả cuối** (README gốc, báo cáo) dùng bộ `field` với 3 seed (0, 1, 2):
+mỗi mô hình 18 lượt, 6 fold × 3 seed. Hai bộ `block` và `flight` chỉ dùng ở
+giai đoạn đầu để so cách chọn checkpoint. Lệnh train và chấm nằm trong README
+của từng model, viết sẵn cho bộ `field`, fold `f1`, seed 0; đổi fold (`f1`..`f6`)
+hoặc thêm `--seed 1`, `--seed 2` là ra các lượt còn lại. Số của ba bộ là ba thí
 nghiệm khác nhau: so trong cùng một bộ, không so chéo.
 
 Ba quy ước phải giữ, vì bước gộp bảng dựa vào chúng:
@@ -342,7 +344,7 @@ nhiều báo cáo YOLO dùng: so nội bộ đúng, so với số trong bài bá
 | `amp` | bật cả bốn | |
 | `val_batch` | theo batch train | |
 | `workers` | 0 trên Windows, 8 trên Linux (Mask2Former 2) | mỗi worker Windows nạp lại torch, paging file không đủ |
-| `seed` | 0 | cả bốn |
+| `seed` | 0 | mặc định của config; kết quả cuối chạy thêm `--seed 1`, `--seed 2` |
 
 97.4% số vùng thuộc nhóm **large** theo thang COCO, nên `AP_small / AP_medium /
 AP_large` trong `cocoeval.txt` không chia bộ này thành ba nhóm có nghĩa. Muốn
@@ -371,8 +373,8 @@ Thêm `--verbose true` để xem cảnh báo theo kiểu mặc định của fra
 
 Bốn bản sao `cofseg/` xuất phát giống hệt nhau. Sửa phần **chấm điểm**
 (`metrics/`, `evaluation/`, `datasets/`) ở một thư mục thì model đó được đo
-bằng thước khác, và cột "Δ% mAP so với Mask R-CNN" mất nghĩa: phải sửa giống
-nhau ở cả bốn, hoặc ghi rõ khác biệt khi trình bày. Sửa trainer hay wrapper
+bằng thước khác, và số của nó không còn so được với các model kia: phải sửa
+giống nhau ở cả bốn, hoặc ghi rõ khác biệt khi trình bày. Sửa trainer hay wrapper
 model thì không ảnh hưởng phép đo. Dùng chung của cả bốn: `data/`, `weights/`
 (trọng số COCO), `scripts/make_fold.py`, `scripts/summarize_folds.py`.
 

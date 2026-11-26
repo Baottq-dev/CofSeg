@@ -1,6 +1,11 @@
 # Kết quả — YOLO-Seg
 
-`runs/` không vào git, nên sau mỗi lần chấm chép các file nhỏ về đây. Tên file
+Kết quả đã gộp của mọi lượt chạy (mỗi cấu hình một sheet, theo ruộng và theo
+seed) nằm ở [`results/ket_qua_tat_ca_luot_chay.xlsx`](../../../results/ket_qua_tat_ca_luot_chay.xlsx)
+ở gốc repo, nên thư mục này hiện chỉ có README.
+
+`runs/` không vào git. Khi cần chia sẻ riêng file nhỏ của một lượt chấm thì chép
+về đây. Tên file
 phải có cả bộ fold lẫn fold (`<model>_<bộ>_<fold>`), vì ba bộ fold cùng đánh
 số f1..f6 và file của bộ này sẽ đè file của bộ kia. Ví dụ `yolo11s`, bộ
 `field`, fold `f4`, chạy từ gốc repo:

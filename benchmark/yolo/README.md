@@ -1,12 +1,12 @@
-# YOLO-Seg — họ một giai đoạn, thời gian thực
+# YOLO-Seg — họ một giai đoạn
 
 **Framework:** ultralytics 8.4.143 (`trainer: yolo`) · chạy được trên Linux và
 Windows
 
-Đại diện nhóm real-time: dùng một model chạy được trên phần cứng nhúng thì độ
-chính xác giảm bao nhiêu so với mốc số 0 (Mask R-CNN). Cỡ **s** để so ngang với
-các model kia. Mask dựng từ 32 prototype ở stride 4 (~10 px ảnh gốc mỗi ô) rồi
-cắt theo box: mịn hơn ROI 28×28, nhưng ở chỗ tán chạm nhau mask dễ dính mép cây
+Đại diện họ một giai đoạn, chạy được trên phần cứng nhúng. **YOLO26s-seg là
+mô hình gốc của dự án**: các biến thể ở dưới và mô hình nhẹ trong `distill/`
+đều so với nó, cùng seed. Cỡ **s** để so ngang với các model kia. Mask dựng từ
+32 prototype ở stride 4 (~10 px ảnh gốc mỗi ô) rồi cắt theo box: mịn hơn ROI 28×28, nhưng ở chỗ tán chạm nhau mask dễ dính mép cây
 bên. Thư mục giữ cả **họ** YOLO (v8, 11, 26; config riêng vì khác nhau ở phần
 phát hiện), còn **cỡ** model thì đổi bằng `--model`.
 
@@ -35,22 +35,23 @@ khác nhau mà không dòng config nào ghi lại.
 ## Chạy
 
 Từ **gốc repo**. `--data` nhận thư mục fold, `--name` chỉ là tên model (quy ước
-ở `benchmark/README.md`). Lệnh dưới chạy bộ **block**, fold **f1**; đổi `block`
-hoặc `f1` ở cả ba chỗ là ra lượt khác.
+ở `benchmark/README.md`). Lệnh dưới chạy bộ **field**, fold **f1**, seed 0; đổi
+`f1` ở cả ba chỗ là ra fold khác, thêm `--seed 1` hoặc `--seed 2` vào lệnh train
+là ra seed khác.
 
 ```bash
 # 1. huấn luyện (khói: thêm --epochs 1 --fraction 0.05)
-python benchmark/yolo/train.py --config benchmark/yolo/configs/train/yolo11s.yaml --data data/export/block/f1 --runs benchmark/yolo/runs --name yolo11s --workers 8
+python benchmark/yolo/train.py --config benchmark/yolo/configs/train/yolo11s.yaml --data data/export/field/f1 --runs benchmark/yolo/runs --name yolo11s --workers 8
 
 # 2. chấm bằng trọng số tốt nhất
-RUN=$(ls -td benchmark/yolo/runs/train/*_yolo11s_block-f1_* | head -1)
-python benchmark/yolo/evaluate.py --config benchmark/yolo/configs/eval/yolo11s.yaml --weights "$RUN/weights/best.pt" --data data/export/block/f1 --split test --runs benchmark/yolo/runs --name yolo11s
+RUN=$(ls -td benchmark/yolo/runs/train/*_yolo11s_field-f1_* | head -1)
+python benchmark/yolo/evaluate.py --config benchmark/yolo/configs/eval/yolo11s.yaml --weights "$RUN/weights/best.pt" --data data/export/field/f1 --split test --runs benchmark/yolo/runs --name yolo11s
 
 # 3. dự đoán + kết quả nhỏ
-EV=$(ls -td benchmark/yolo/runs/eval/*_yolo11s_block-f1_* | head -1)
-mkdir -p preds && cp "$EV/predictions.json" preds/yolo11s_block_f1.json
-cp "$EV/metrics.json"   benchmark/yolo/results/yolo11s_block_f1_metrics.json
-cp "$EV/per_region.csv" benchmark/yolo/results/yolo11s_block_f1_per_region.csv
+EV=$(ls -td benchmark/yolo/runs/eval/*_yolo11s_field-f1_* | head -1)
+mkdir -p preds && cp "$EV/predictions.json" preds/yolo11s_field_f1.json
+cp "$EV/metrics.json"   benchmark/yolo/results/yolo11s_field_f1_metrics.json
+cp "$EV/per_region.csv" benchmark/yolo/results/yolo11s_field_f1_per_region.csv
 
 # test của thư mục này
 cd benchmark/yolo && python -m pytest tests
@@ -91,7 +92,15 @@ của bộ này là độ phân giải (lưới mặt nạ `imgsz/4`), không ph
 model; từ cỡ `m` trở lên chạy `--probe` lại vì `batch 16 @ imgsz 1024` chỉ đo
 cho cỡ `s`.
 
-## Biến thể hàm loss (`--loss`)
+## Biến thể của mô hình gốc
+
+Ba nhóm dưới đây là 16 biến thể của YOLO26s-seg đã thử (loss, kiến trúc, tăng
+cường), mỗi biến thể chạy seed 0 trên 6 fold rồi so với mô hình gốc cùng seed.
+Chỉ **8 phép xoay/lật** (`--aug ag1`) được giữ, và nằm trong cấu hình cuối của
+`distill/`. Kết quả từng biến thể: `results/ket_qua_tat_ca_luot_chay.xlsx` ở gốc
+repo.
+
+### Hàm loss (`--loss`)
 
 Không có `--loss` thì train bằng loss gốc của ultralytics; bảng benchmark luôn
 chạy như vậy. Biến thể chỉ bật bằng cờ (khối `loss:` trong config hay
@@ -106,16 +115,44 @@ python benchmark/yolo/train.py --config benchmark/yolo/configs/train/yolo26s.yam
 |---|---|---|
 | `mask_iou` | điểm phân loại học **IoU mặt nạ** (cắt bằng hộp dự đoán) thay cho CIoU của hộp | `mix` 1.0, `warmup_epochs` 5, `heads` both \| o2o |
 | `dice` | cộng **Dice** vào BCE của mặt nạ từng tán | `weight` 1.0 (0 = y hệt gốc) |
+| `ncb` | BCE mặt nạ với **nhãn mềm** theo tỉ lệ phủ của từng ô lưới mặt nạ; tự đặt `mask_ratio 1` | `sigma` 2.4 (px, Gauss làm mềm nhãn) |
+| `vfl` | **Varifocal** thay BCE của điểm, chỉ ở đầu một-nhiều | `alpha` 0.75, `gamma` 2.0 |
+| `boundary` | BCE mặt nạ + λ·**Boundary loss** (khoảng cách có dấu tới biên nhãn) | `weight` 0.1, `clip` 5, `start_epoch` 10, `ramp_epochs` 10 |
+| `repgt` | CIoU + λ·**RepGT**: phạt hộp lấn sang tán bên cạnh, chỉ ở đầu một-nhiều | `weight` 0.5, `sigma` 0.5 |
+| `alpha_ciou` | **α-CIoU** thay CIoU trong loss hộp, cả hai đầu | `alpha` 3.0 (1 = y hệt gốc) |
+| `lm1` | đẩy điểm của ứng viên vẽ đúng mỗi tán vượt mức điểm của nền trong ảnh, chỉ ở đầu một-nhiều | `weight` 0.5, `margin` 1.0, `k` 3, … |
+| `lm3` | α-CIoU chỉ cho tán đã chắc (điểm và CIoU vượt ngưỡng), tán yếu giữ CIoU gốc | `alpha` 3.0, `tau_s` 0.6, `tau_u` 0.7, `kappa` 0.05 |
+
+`--list-losses` in đủ tham số và giải thích của từng biến thể (có thêm `nosem`,
+đối chứng của một thử nghiệm không đưa vào báo cáo).
 
 Tên thư mục run mang hậu tố (`..._yolo26s-seg-dice_field-f1_...`, tham số khác
 mặc định cũng vào tên); `summary.json` ghi khối `loss`, `loss_<tên>.csv` cạnh
 nó ghi từng epoch. Checkpoint vẫn là YOLO-Seg chuẩn, chấm bằng đúng lệnh chấm
 cũ. Viết cho ultralytics 8.4.143; phiên bản khác thì `--loss` dừng ngay.
 
-## Đầu mặt nạ A1 (`configs/train/yolo26s-dyn.yaml`)
+### Tăng cường thêm (`--aug`)
+
+Không có `--aug` thì dataset và chuỗi tăng cường là của ultralytics, đúng như
+mô hình gốc. Như `--loss`, phép thêm chỉ bật bằng cờ; tham số chỉnh bằng
+`--set aug.<tên>.<tham số>=<giá trị>`, `--list-augs` in đủ.
+
+| phép | làm gì | tham số (mặc định) |
+|---|---|---|
+| `ag1` | **8 phép xoay/lật**: thêm phép chuyển vị (đổi trục x, y) sau hai phép lật có sẵn, nên đủ 8 phần tử của nhóm đối xứng hình vuông, mỗi phần tử xác suất 1/8 | `p` 0.5 |
+| `pa1` | dán tán cùng ruộng **nằm dưới** các tán có nhãn, chạm một tán đích; nhãn của tán dán là phần nhìn thấy | `p` 0.5, `k_min` 2, `k_max` 4, `c_lo` 0.2, `c_hi` 0.5, `hid` 0.5 |
+| `ag4` | đối chứng của `pa1`: dán cùng kiểu, nhưng tán dán cách mọi tán ít nhất `gap` px, không chạm | `p` 0.5, `k_min` 2, `k_max` 4, `gap` 25 |
+
+Ghép bằng `+`, ví dụ `--aug ag1+pa1`; `pa1` và `ag4` không đi chung được.
+
+```bash
+python benchmark/yolo/train.py --config benchmark/yolo/configs/train/yolo26s.yaml --data data/export/field/f1 --aug ag1
+```
+
+### Đầu mặt nạ động (`configs/train/yolo26s-dyn.yaml`)
 
 Đầu gốc dựng mặt nạ mỗi tán bằng tổ hợp tuyến tính 32 prototype rồi cắt sát bằng
-box. A1 giữ 32 prototype đó (cả trọng số COCO) làm đặc trưng, nhưng mỗi anchor
+box. Đầu động giữ 32 prototype đó (cả trọng số COCO) làm đặc trưng, nhưng mỗi anchor
 sinh 361 tham số của một mạng 1×1 nhỏ kiểu CondInst chạy trên [prototype, toạ
 độ tương đối so với anchor], và mặt nạ được giữ trong cửa sổ box × 1.5 thay vì
 cắt sát box. Thêm khoảng 0,07 M tham số. Chỉ dùng với YOLO26-seg; bật bằng file
@@ -128,15 +165,26 @@ python benchmark/yolo/evaluate.py --config benchmark/yolo/configs/eval/yolo26s.y
 
 Khoá `mask_head`: `dims` (`[8, 8]`; `[]` = một lớp tuyến tính như gốc), `coords`
 (`true`), `window` (`1.5`; `1.0` = cắt sát như gốc), `max_pos` (`64`). Lượt chấm
-tự nhận ra checkpoint A1 và mang hậu tố `-dyn`. Checkpoint chứa lớp của
+tự nhận ra checkpoint đầu động và mang hậu tố `-dyn`. Checkpoint chứa lớp của
 `cofseg/training/dyn_head.py` nên phải nạp từ thư mục này; chưa hỗ trợ export
 ONNX/TensorRT.
+
+### Prototype phân giải cao + nhãn mặt nạ mềm (`configs/train/yolo26s-gpr.yaml`)
+
+Prototype ở stride 2 thay vì 4, lấy mẫu lại có dẫn hướng
+(`cofseg/training/gpr_head.py`), học với nhãn mềm theo tỉ lệ phủ như `--loss ncb`.
+Mọi thứ khác lấy nguyên từ `yolo26s.yaml`. Chấm bằng config chấm của `yolo26s`;
+lượt chấm tự nhận ra checkpoint và mang hậu tố `-gpr`.
+
+```bash
+python benchmark/yolo/train.py --config benchmark/yolo/configs/train/yolo26s-gpr.yaml --data data/export/field/f1
+```
 
 ## Kết quả (runs)
 
 Kết quả train và chấm của YOLO (`runs/`) lưu trên Drive:
 **[YOLO](https://drive.google.com/drive/folders/19e6Cv8VQQ0PWtqSl616A7x_e-RhaCgA0?usp=sharing)**.
-Kết quả các hướng cải tiến YOLO (biến thể loss, đầu mặt nạ A1…) ở một thư mục
+Kết quả các biến thể (loss, đầu mặt nạ động…) ở một thư mục
 riêng: **[cải tiến YOLO](https://drive.google.com/drive/folders/19Gz3wBCKW1spDIwD_WQC2H04JbMcaQan?usp=drive_link)**.
 Bố cục thư mục run và cách gộp bảng xem mục *Kết quả (runs)* ở
 `benchmark/README.md`; file nhỏ cần commit chép vào `results/`.

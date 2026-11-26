@@ -70,24 +70,25 @@ Phải in đủ năm dòng, dòng đầu có `2.11.0+cu130 13.0`, đường dẫ
 ## Chạy
 
 Từ **gốc repo**. `--data` nhận thư mục fold, `--name` chỉ là tên model (quy ước
-ở `benchmark/README.md`). Lệnh dưới chạy bộ **block**, fold **f1**; đổi `block`
-hoặc `f1` ở cả ba chỗ là ra lượt khác.
+ở `benchmark/README.md`). Lệnh dưới chạy bộ **field**, fold **f1**, seed 0; đổi
+`f1` ở cả ba chỗ là ra fold khác, thêm `--seed 1` hoặc `--seed 2` vào lệnh train
+là ra seed khác.
 
 ```bash
 # 1. huấn luyện — chỉ train + val, không đụng tới split test
 #    (khói: --limit 64 --epochs 3 --warmup_iters 30; lượt ngắn phải truyền số vòng
 #     tuyệt đối vì warmup_iters dưới 1 là PHẦN của lịch)
-python benchmark/solov2/train.py --config benchmark/solov2/configs/train/solov2_r50_mm.yaml --data data/export/block/f1 --runs benchmark/solov2/runs --name solov2 --workers 8
+python benchmark/solov2/train.py --config benchmark/solov2/configs/train/solov2_r50_mm.yaml --data data/export/field/f1 --runs benchmark/solov2/runs --name solov2 --workers 8
 
 # 2. chấm test bằng trọng số tốt nhất
-RUN=$(ls -td benchmark/solov2/runs/train/*_solov2_block-f1_* | head -1)
-python benchmark/solov2/evaluate.py --config benchmark/solov2/configs/eval/solov2_r50_mm.yaml --weights "$RUN/weights/best.pth" --data data/export/block/f1 --split test --runs benchmark/solov2/runs --name solov2
+RUN=$(ls -td benchmark/solov2/runs/train/*_solov2_field-f1_* | head -1)
+python benchmark/solov2/evaluate.py --config benchmark/solov2/configs/eval/solov2_r50_mm.yaml --weights "$RUN/weights/best.pth" --data data/export/field/f1 --split test --runs benchmark/solov2/runs --name solov2
 
 # 3. dự đoán + kết quả nhỏ
-EV=$(ls -td benchmark/solov2/runs/eval/*_solov2_block-f1_* | head -1)
-mkdir -p preds && cp "$EV/predictions.json" preds/solov2_block_f1.json
-cp "$EV/metrics.json"   benchmark/solov2/results/solov2_block_f1_metrics.json
-cp "$EV/per_region.csv" benchmark/solov2/results/solov2_block_f1_per_region.csv
+EV=$(ls -td benchmark/solov2/runs/eval/*_solov2_field-f1_* | head -1)
+mkdir -p preds && cp "$EV/predictions.json" preds/solov2_field_f1.json
+cp "$EV/metrics.json"   benchmark/solov2/results/solov2_field_f1_metrics.json
+cp "$EV/per_region.csv" benchmark/solov2/results/solov2_field_f1_per_region.csv
 
 # test của thư mục này
 cd benchmark/solov2 && python -m pytest tests

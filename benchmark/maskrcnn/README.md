@@ -1,11 +1,10 @@
-# Mask R-CNN R50-FPN — mốc số 0
+# Mask R-CNN R50-FPN — họ hai giai đoạn
 
 **Framework:** detectron2 (`trainer: detectron2`, `model.arch: maskrcnn`) · chỉ
 chạy trên Linux
 
-Cột mốc số 0 của bảng benchmark: mọi model khác báo cáo **Δ% mAP so với model
-này** trên cùng một ruộng, nên đổi cấu hình của model này (imgsz, số epoch,
-augmentation) là đổi mốc chung của cả bảng. Đây là kiến trúc gốc mà Cascade,
+Đại diện họ **hai giai đoạn**: mạng đề xuất vùng (RPN) chọn các hộp, rồi đầu
+mặt nạ chạy riêng trên từng hộp (ROI). Đây là kiến trúc gốc mà Cascade,
 PointRend, Mask Transfiner đều sửa từ đó, nên chênh lệch trong bảng đọc được là
 "đổi khối nào được bao nhiêu". Mask 28×28 cho mỗi ROI rồi phóng lên box: tán
 trung vị 324 px ảnh gốc thì mỗi ô ≈ 12 px, biên thô, là cận dưới của trục chất
@@ -23,25 +22,26 @@ sau khi đã nạp xong dữ liệu.
 ## Chạy
 
 Từ **gốc repo**. `--data` nhận thư mục fold, `--name` chỉ là tên model (quy ước
-ở `benchmark/README.md`). Lệnh dưới chạy bộ **block**, fold **f1**; đổi `block`
-hoặc `f1` ở cả ba chỗ là ra lượt khác.
+ở `benchmark/README.md`). Lệnh dưới chạy bộ **field**, fold **f1**, seed 0; đổi
+`f1` ở cả ba chỗ là ra fold khác, thêm `--seed 1` hoặc `--seed 2` vào lệnh train
+là ra seed khác.
 
 ```bash
 # 1. huấn luyện — chỉ train + val, không đụng tới split test
 #    (khói: --limit 64 --epochs 3 --warmup_iters 30. Lượt ngắn phải truyền số vòng
 #     tuyệt đối: warmup_iters dưới 1 là PHẦN của lịch, co về 1 vòng thì lr 0.02 làm
 #     RPN nổ ngay — FloatingPointError ở vòng 13.)
-python benchmark/maskrcnn/train.py --config benchmark/maskrcnn/configs/train/maskrcnn_r50_d2.yaml --data data/export/block/f1 --runs benchmark/maskrcnn/runs --name maskrcnn --workers 8
+python benchmark/maskrcnn/train.py --config benchmark/maskrcnn/configs/train/maskrcnn_r50_d2.yaml --data data/export/field/f1 --runs benchmark/maskrcnn/runs --name maskrcnn --workers 8
 
 # 2. chấm test bằng trọng số tốt nhất
-RUN=$(ls -td benchmark/maskrcnn/runs/train/*_maskrcnn_block-f1_* | head -1)
-python benchmark/maskrcnn/evaluate.py --config benchmark/maskrcnn/configs/eval/maskrcnn_r50_d2.yaml --weights "$RUN/weights/best.pth" --data data/export/block/f1 --split test --runs benchmark/maskrcnn/runs --name maskrcnn
+RUN=$(ls -td benchmark/maskrcnn/runs/train/*_maskrcnn_field-f1_* | head -1)
+python benchmark/maskrcnn/evaluate.py --config benchmark/maskrcnn/configs/eval/maskrcnn_r50_d2.yaml --weights "$RUN/weights/best.pth" --data data/export/field/f1 --split test --runs benchmark/maskrcnn/runs --name maskrcnn
 
 # 3. dự đoán + kết quả nhỏ
-EV=$(ls -td benchmark/maskrcnn/runs/eval/*_maskrcnn_block-f1_* | head -1)
-mkdir -p preds && cp "$EV/predictions.json" preds/maskrcnn_block_f1.json
-cp "$EV/metrics.json"   benchmark/maskrcnn/results/maskrcnn_block_f1_metrics.json
-cp "$EV/per_region.csv" benchmark/maskrcnn/results/maskrcnn_block_f1_per_region.csv
+EV=$(ls -td benchmark/maskrcnn/runs/eval/*_maskrcnn_field-f1_* | head -1)
+mkdir -p preds && cp "$EV/predictions.json" preds/maskrcnn_field_f1.json
+cp "$EV/metrics.json"   benchmark/maskrcnn/results/maskrcnn_field_f1_metrics.json
+cp "$EV/per_region.csv" benchmark/maskrcnn/results/maskrcnn_field_f1_per_region.csv
 
 # test của thư mục này
 cd benchmark/maskrcnn && python -m pytest tests
