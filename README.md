@@ -74,7 +74,7 @@ Mọi số dưới đây là **trung bình 3 seed (0, 1, 2) ± độ lệch chu�
 
 [`results/ket_qua_tat_ca_luot_chay.xlsx`](results/ket_qua_tat_ca_luot_chay.xlsx) có mọi cấu hình đã chạy, mỗi cấu hình một sheet:
 - 8 mô hình benchmark;
-- 17 biến thể của YOLO26s-seg (loss, kiến trúc, tăng cường);
+- 16 biến thể của YOLO26s-seg (loss, kiến trúc, tăng cường);
 - 10 cấu hình của trò và chắt lọc, gồm các bước ablation và các cách chọn thầy.
 
 Sheet "Mục lục" tóm tắt mỗi cấu hình một dòng.
@@ -95,10 +95,12 @@ Sheet "Mục lục" tóm tắt mỗi cấu hình một dòng.
 
 | Thư mục | Nội dung |
 |---|---|
-| `app/` | Công cụ gán nhãn: backend FastAPI + SAM 2 (`server.py`, `annotator.py`), giao diện web (`static/`), gán nhãn mật độ hoa (`flower*.py`), xem dự đoán của model chồng lên ảnh (`predictions.py`) |
+| `app/` | Công cụ gán nhãn AgriLabel Studio: backend FastAPI + SAM 2 (`server.py`, `annotator.py`), giao diện web (`static/`), gán nhãn mật độ hoa (`flower*.py`), xem dự đoán của model chồng lên ảnh (`predictions.py`) |
 | `canopyseg/` | Thư viện dùng chung: đọc cấu hình, dữ liệu COCO/YOLO, cắt fold, chấm theo fold, đo chồng lấn giữa các ảnh, quản lý trọng số, ghi log lượt chạy |
 | `benchmark/` | Các mô hình của bảng so sánh, mỗi framework một thư mục độc lập (`yolo/`, `maskrcnn/`, `solov2/`, `mask2former/`) với code, config, test và README riêng. Xem [`benchmark/README.md`](benchmark/README.md) |
-| `distill/` | Mô hình trò, chắt lọc tri thức, giám sát mặt nạ ngoài hộp. Dùng lại trainer, bộ đọc dữ liệu và bộ chấm của `benchmark/yolo`, nên số so thẳng được với benchmark. Xem [`distill/README.md`](distill/README.md) |
+| `distill/` | Mô hình nhẹ và chắt lọc tri thức. Dùng lại trainer, bộ đọc dữ liệu và bộ chấm của `benchmark/yolo`, nên số so thẳng được với benchmark. Xem [`distill/README.md`](distill/README.md) |
+| `edge/` | Triển khai trên thiết bị biên (Raspberry Pi 4, Jetson Orin NX): cài đặt theo bộ phiên bản ghim, đo suy luận và dựng bản đồ (thời gian, FPS, bộ nhớ, điện), chạy bằng ONNX Runtime hoặc TensorRT, kiểm tương đương đầu ra, chấm mAP bằng TensorRT. Xem [`edge/README.md`](edge/README.md) |
+| `webapp/` | Ứng dụng web dựng bản đồ ra hoa của một ruộng từ ảnh hoặc video của một lần bay: phân đoạn tán, độ phủ hoa, ghép ảnh, đa giác tán, tài khoản người dùng. Xem [`webapp/README.md`](webapp/README.md) |
 | `results/` | File kết quả đã gộp (mục [Kết quả](#toàn-bộ-kết-quả-results)) |
 | `configs/` | `config.yaml` (đường dẫn dữ liệu, SAM), `weights.yaml` (bản kê trọng số), `dataset/` (cách cắt fold), `flower_rounds.yaml` (các vòng gán nhãn hoa) |
 | `scripts/` | Chuẩn bị dữ liệu, kiểm tra ảnh và chuyến bay, gộp kết quả, tải trọng số, huấn luyện model hoa |
@@ -189,7 +191,7 @@ python distill/evaluate.py --config distill/configs/eval/tro-025-kd-ag1.yaml --w
 - Thêm `--print-config` để in tham số cuối cùng mà không train.
 - Phải chấm trò bằng `distill/evaluate.py`, vì checkpoint của trò chứa lớp của gói `distill`.
 
-Chi tiết các khối config (`student:`, `kd:`, `outside_box:`) và các dòng ablation: [`distill/README.md`](distill/README.md).
+Chi tiết các khối config (`student:`, `kd:`) và các dòng ablation: [`distill/README.md`](distill/README.md).
 
 ### Trọng số
 
@@ -230,7 +232,7 @@ python -m pytest distill/tests
 ## Tái lập
 
 - **Seed:** mọi cấu hình chính chạy 3 seed (0, 1, 2) × 6 fold.
-- **Phần cứng:** benchmark seed 0 và bốn biến thể đầu chạy trên máy thuê có GPU RTX 5090; các lượt còn lại chạy trên molab (NVIDIA RTX PRO 6000 Blackwell). Tổng cộng 436 lượt train, 205,8 giờ GPU.
+- **Phần cứng:** benchmark seed 0 và bốn biến thể đầu chạy trên máy thuê có GPU RTX 5090; các lượt còn lại chạy trên molab (NVIDIA RTX PRO 6000 Blackwell). Tổng cộng 433 lượt train, 205,2 giờ GPU (không tính các lượt chấm).
 - **Phần mềm:** PyTorch 2.11.0 (CUDA 13.0), Ultralytics 8.4.143, detectron2 0.6, MMDetection 3.3.0.
 - **Nhật ký mỗi lượt chạy:** phiên bản phần mềm, GPU, commit và mã băm của bộ dữ liệu, để mọi con số truy được về đúng mã và dữ liệu đã sinh ra nó.
 - **Chấm:**
@@ -254,4 +256,5 @@ Repo dựa trên các dự án mã nguồn mở sau; giấy phép của từng d
 - [Ultralytics](https://github.com/ultralytics/ultralytics);
 - [detectron2](https://github.com/facebookresearch/detectron2);
 - [MMDetection](https://github.com/open-mmlab/mmdetection);
-- [Mask2Former](https://github.com/facebookresearch/Mask2Former).
+- [Mask2Former](https://github.com/facebookresearch/Mask2Former);
+- [Leaflet](https://leafletjs.com) 1.9.4 và [Chart.js](https://www.chartjs.org) 4.4.1, chép trong `webapp/static/vendor/`.
